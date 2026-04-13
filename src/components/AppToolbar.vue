@@ -4,6 +4,7 @@ defineProps<{
   fullscreen: boolean;
   importing: boolean;
   activePadCount: 4 | 8 | 12 | 16;
+  keyboardShortcutsLocked: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -12,6 +13,7 @@ const emit = defineEmits<{
   'update:volume': [value: number];
   stopAll: [];
   toggleFullscreen: [];
+  toggleKeyboardShortcuts: [];
 }>();
 </script>
 
@@ -32,6 +34,14 @@ const emit = defineEmits<{
 
       <button class="toolbar-button" @click="emit('openLayout')">
         {{ activePadCount }} Pads
+      </button>
+
+      <button
+        class="toolbar-button"
+        :class="{ 'toolbar-button--warning': keyboardShortcutsLocked }"
+        @click="emit('toggleKeyboardShortcuts')"
+      >
+        {{ keyboardShortcutsLocked ? '開啟快捷鍵' : '鎖定快捷鍵' }}
       </button>
 
       <label class="volume-control">

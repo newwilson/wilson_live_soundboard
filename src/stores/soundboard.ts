@@ -136,6 +136,15 @@ export const useSoundboardStore = defineStore('soundboard', () => {
     await storageService.saveSettings(settings.value);
   };
 
+  const updateKeyboardShortcutsLocked = async (value: boolean) => {
+    settings.value = {
+      ...settings.value,
+      keyboardShortcutsLocked: value,
+      lastUpdatedAt: new Date().toISOString()
+    };
+    await storageService.saveSettings(settings.value);
+  };
+
   const updateActivePadCount = async (value: AppSettings['activePadCount']) => {
     settings.value = {
       ...settings.value,
@@ -226,6 +235,7 @@ export const useSoundboardStore = defineStore('soundboard', () => {
     updateMasterVolume,
     updateActivePadCount,
     updateFullscreenPreferred,
+    updateKeyboardShortcutsLocked,
     triggerPad,
     previewSound,
     stopAll,

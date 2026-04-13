@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
 import { storeToRefs } from 'pinia';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import AppToolbar from './components/AppToolbar.vue';
 import SoundPad from './components/SoundPad.vue';
 import PlaybackPanel from './components/PlaybackPanel.vue';
@@ -16,6 +17,9 @@ const { sounds, settings, playbackItems, recentHistory, loading, importErrors, l
 const importing = ref(false);
 const configModalOpen = ref(false);
 const layoutModalOpen = ref(false);
+type SoundPadExposed = ComponentPublicInstance & { clickPad: () => void };
+const padRefs = new Map<number, SoundPadExposed>();
+let unlistenGlobalShortcut: UnlistenFn | null = null;
 
 const soundMap = computed(() => new Map(sounds.value.map((sound) => [sound.id, sound])));
 
@@ -34,6 +38,78 @@ const importSounds = async () => {
 const triggerPad = (padId: number, source: 'mouse' | 'keyboard') => {
   void store.triggerPad(padId, source);
 };
+
+const isSoundPadExposed = (value: Element | ComponentPublicInstance | null): value is SoundPadExposed => {
+  return value !== null && 'clickPad' in value;
+};
+
+const bindPadRef = (padId: number) => (instance: Element | ComponentPublicInstance | null) => {
+  if (isSoundPadExposed(instance)) {
+    padRefs.set(padId, instance);
+    return;
+  }
+
+  padRefs.delete(padId);
+};
+
+const triggerPadClick = (padId: number) => {
+  padRefs.get(padId)?.clickPad();
+};
+
+const isEditableContext = () => {
+  const activeElement = document.activeElement;
+  if (!(activeElement instanceof HTMLElement)) {
+    return false;
+  }
+
+  return (
+    activeElement instanceof HTMLInputElement ||
+    activeElement instanceof HTMLTextAreaElement ||
+    activeElement.isContentEditable ||
+    activeElement.closest('[contenteditable="true"]') !== null
+  );
+};
+
+const isShortcutBlocked = () => {
+  return configModalOpen.value || layoutModalOpen.value || isEditableContext();
+};
+
+type GlobalShortcutPayload = { type: 'pad'; pad_id: number } | { type: 'panic' } | { type: 'toggle_lock' };
+
+const handleGlobalShortcut = (payload: GlobalShortcutPayload) => {
+  if (isShortcutBlocked()) {
+    return;
+  }
+
+  if (settings.value.keyboardShortcutsLocked) {
+    return;
+  }
+
+  if (payload.type === 'panic') {
+    store.stopAll();
+    return;
+  }
+
+  if (payload.type === 'toggle_lock') {
+    toggleKeyboardShortcuts();
+    return;
+  }
+
+  triggerPadClick(payload.pad_id);
+};
+
+const toggleKeyboardShortcuts = () => {
+  void store.updateKeyboardShortcutsLocked(!settings.value.keyboardShortcutsLocked);
+};
+
+useKeyboardShortcuts({
+  isAvailable: () => !('__TAURI_INTERNALS__' in window),
+  isLocked: () => settings.value.keyboardShortcutsLocked,
+  isDisabled: isShortcutBlocked,
+  triggerPad: triggerPadClick,
+  triggerPanic: () => store.stopAll(),
+  toggleLocked: toggleKeyboardShortcuts
+});
 
 const openPadConfig = (padId: number) => {
   selectedPadId.value = padId;
@@ -79,13 +155,16 @@ const onFullscreenChange = () => {
   void store.updateFullscreenPreferred(platformAdapter.isFullscreen());
 };
 
-useKeyboardShortcuts((padId) => {
-  triggerPad(padId, 'keyboard');
-});
-
 onMounted(() => {
   void store.hydrate();
   document.addEventListener('fullscreenchange', onFullscreenChange);
+  if ('__TAURI_INTERNALS__' in window) {
+    void listen<GlobalShortcutPayload>('global-shortcut-trigger', (event) => {
+      handleGlobalShortcut(event.payload);
+    }).then((unlisten) => {
+      unlistenGlobalShortcut = unlisten;
+    });
+  }
 });
 
 watch(
@@ -98,6 +177,8 @@ watch(
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange);
+  unlistenGlobalShortcut?.();
+  unlistenGlobalShortcut = null;
   store.dispose();
 });
 </script>
@@ -109,11 +190,13 @@ onBeforeUnmount(() => {
       :fullscreen="fullscreen"
       :importing="importing"
       :active-pad-count="settings.activePadCount"
+      :keyboard-shortcuts-locked="settings.keyboardShortcutsLocked"
       @import="importSounds"
       @open-layout="openLayoutModal"
       @update:volume="store.updateMasterVolume"
       @stop-all="store.stopAll"
       @toggle-fullscreen="toggleFullscreen"
+      @toggle-keyboard-shortcuts="toggleKeyboardShortcuts"
     />
 
     <main v-if="!loading" class="dashboard">
@@ -122,6 +205,7 @@ onBeforeUnmount(() => {
           <SoundPad
             v-for="pad in visiblePads"
             :key="pad.padId"
+            :ref="bindPadRef(pad.padId)"
             :pad="pad"
             :sound="pad.soundId ? soundMap.get(pad.soundId) : undefined"
             :is-playing="playingPadIds.has(pad.padId)"

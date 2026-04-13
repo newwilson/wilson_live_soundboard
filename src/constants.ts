@@ -27,8 +27,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   masterVolume: 0.85,
   activePadCount: 8,
   fullscreenPreferred: false,
+  keyboardShortcutsLocked: false,
   lastUpdatedAt: new Date().toISOString()
 };
+
+const PAD_TRIGGER_KEYS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'] as const;
 
 export const createDefaultPads = (): PadAssignment[] =>
   Array.from({ length: PAD_COUNT }, (_, index) => ({
@@ -36,7 +39,7 @@ export const createDefaultPads = (): PadAssignment[] =>
     soundId: null,
     label: '',
     color: DEFAULT_PAD_COLORS[index] ?? '#6078ea',
-    triggerKey: String(index + 1),
+    triggerKey: PAD_TRIGGER_KEYS[index] ?? '',
     behaviorMode: DEFAULT_BEHAVIOR_MODE,
     updatedAt: new Date().toISOString()
   }));

@@ -50,6 +50,7 @@ export interface AppSettings {
   masterVolume: number;
   activePadCount: 4 | 8 | 12 | 16;
   fullscreenPreferred: boolean;
+  keyboardShortcutsLocked: boolean;
   lastUpdatedAt: string;
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { PadAssignment, Sound } from '../types/models';
 
 const props = defineProps<{
@@ -15,11 +15,22 @@ const emit = defineEmits<{
 }>();
 
 const title = computed(() => props.pad.label || props.sound?.name || '未綁定');
+const buttonRef = ref<HTMLButtonElement | null>(null);
+
+const clickPad = () => {
+  buttonRef.value?.click();
+};
+
+defineExpose({
+  clickPad
+});
 </script>
 
 <template>
   <button
+    ref="buttonRef"
     class="sound-pad"
+    :data-pad-id="pad.padId"
     :class="{ 'sound-pad--playing': isPlaying, 'sound-pad--selected': isSelected, 'sound-pad--empty': !sound }"
     :style="{ '--pad-color': pad.color }"
     @click="emit('trigger', pad.padId)"

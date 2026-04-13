@@ -75,13 +75,25 @@ class IndexedDbStorageService implements StorageService {
       const storedPad = storedById.get(defaultPad.padId);
       return storedPad
         ? {
+            ...storedPad,
             ...defaultPad,
-            ...storedPad
+            soundId: storedPad.soundId,
+            label: storedPad.label,
+            color: storedPad.color,
+            behaviorMode: storedPad.behaviorMode ?? defaultPad.behaviorMode,
+            updatedAt: storedPad.updatedAt ?? defaultPad.updatedAt
           }
         : defaultPad;
     });
 
-    if (mergedPads.length !== pads.length) {
+    const requiresMigration =
+      mergedPads.length !== pads.length ||
+      mergedPads.some((pad, index) => {
+        const storedPad = pads[index];
+        return !storedPad || storedPad.triggerKey !== pad.triggerKey;
+      });
+
+    if (requiresMigration) {
       await this.savePadAssignments(mergedPads);
     }
 

@@ -110,6 +110,12 @@ button {
   background: linear-gradient(135deg, #2ea8e5, #6078ea);
 }
 
+.toolbar-button--warning {
+  background: linear-gradient(135deg, #f3c969, #f08c3f);
+  color: #231506;
+  font-weight: 700;
+}
+
 .volume-control {
   display: flex;
   align-items: center;
