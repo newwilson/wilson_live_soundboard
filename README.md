@@ -148,11 +148,3 @@ src-tauri/target/release/bundle/macos/
 - 前端 `src/` 目前可直接被 Tauri WebView 重用
 - 若要真正產出 `.app`，本機還需要 Rust toolchain
 
-## 建議後續擴充
-
-- 全域快捷鍵
-- 資料夾匯入
-- 設定檔匯出 / 匯入
-- 更多 pad 數量
-- 批次預載入策略
-- 波形預覽與音量單獨控制
