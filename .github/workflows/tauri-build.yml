@@ -1,4 +1,5 @@
 name: tauri-build
+# Manual workflow for cross-platform Tauri bundles.
 
 on:
   workflow_dispatch:
