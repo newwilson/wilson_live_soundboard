@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+coverage/
+
+# TypeScript / Vite cache
+*.tsbuildinfo
+.vite/
+.vite-temp/
+
+# Tauri / Rust build outputs
+src-tauri/target/
+src-tauri/gen/
+
+# macOS / editor noise
+.DS_Store
+**/.DS_Store
+
+# Local audio assets and helper scripts not part of the app source
+audio_音效.mp3
+audio_音效_segments/
+split_audio.py
+
+# Optional local icon work files
+src-tauri/icons/icon.iconset/
+src-tauri/icons/icon-before-removebg.png
+src-tauri/icons/icon-original-latest.png
+src-tauri/icons/icon-repack-backup.png
