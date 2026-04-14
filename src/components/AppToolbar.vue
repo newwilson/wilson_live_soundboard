@@ -37,11 +37,12 @@ const emit = defineEmits<{
       </button>
 
       <button
-        class="toolbar-button"
+        class="toolbar-button toolbar-button--with-keycap"
         :class="{ 'toolbar-button--warning': keyboardShortcutsLocked }"
         @click="emit('toggleKeyboardShortcuts')"
       >
-        {{ keyboardShortcutsLocked ? '開啟快捷鍵' : '鎖定快捷鍵' }}
+        <span>{{ keyboardShortcutsLocked ? '開啟快捷鍵' : '鎖定快捷鍵' }}</span>
+        <span v-if="!keyboardShortcutsLocked" class="toolbar-keycap" aria-label="快捷鍵 M">M</span>
       </button>
 
       <label class="volume-control">
@@ -56,7 +57,10 @@ const emit = defineEmits<{
         />
       </label>
 
-      <button class="toolbar-button" @click="emit('stopAll')">停止全部</button>
+      <button class="toolbar-button toolbar-button--with-keycap" @click="emit('stopAll')">
+        <span>停止全部</span>
+        <span v-if="!keyboardShortcutsLocked" class="toolbar-keycap" aria-label="快捷鍵 Space">Space</span>
+      </button>
       <button class="toolbar-button" @click="emit('toggleFullscreen')">
         {{ fullscreen ? '離開全螢幕' : '全螢幕' }}
       </button>

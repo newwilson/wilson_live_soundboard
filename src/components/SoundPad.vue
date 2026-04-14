@@ -7,6 +7,7 @@ const props = defineProps<{
   sound?: Sound;
   isPlaying: boolean;
   isSelected: boolean;
+  showShortcutHint: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -35,13 +36,16 @@ defineExpose({
     :style="{ '--pad-color': pad.color }"
     @click="emit('trigger', pad.padId)"
   >
-    <span class="sound-pad__badge">Pad {{ pad.padId }} / {{ pad.triggerKey }}</span>
+    <span class="sound-pad__badge">Pad {{ pad.padId }}</span>
     <strong class="sound-pad__title">{{ title }}</strong>
     <span class="sound-pad__subtitle">
       {{ sound ? sound.originalFileName : '請從音效庫指派音效' }}
     </span>
     <span class="sound-pad__status">
       {{ isPlaying ? '播放中' : sound ? '已綁定' : '空白' }}
+    </span>
+    <span v-if="showShortcutHint" class="sound-pad__keycap sound-pad__keycap--corner" :aria-label="`快捷鍵 ${pad.triggerKey}`">
+      {{ pad.triggerKey }}
     </span>
     <span class="sound-pad__config" @click.stop="emit('configure', pad.padId)">設定</span>
   </button>

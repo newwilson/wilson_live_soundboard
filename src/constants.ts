@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   masterVolume: 0.85,
   activePadCount: 8,
   fullscreenPreferred: false,
-  keyboardShortcutsLocked: false,
+  keyboardShortcutsLocked: true,
   lastUpdatedAt: new Date().toISOString()
 };
 

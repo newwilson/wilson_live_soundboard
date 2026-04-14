@@ -116,6 +116,27 @@ button {
   font-weight: 700;
 }
 
+.toolbar-button--with-keycap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolbar-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
 .volume-control {
   display: flex;
   align-items: center;
@@ -195,6 +216,28 @@ button {
 .sound-pad__badge {
   font-size: 0.8rem;
   opacity: 0.84;
+}
+
+.sound-pad__keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.sound-pad__keycap--corner {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
 }
 
 .sound-pad__title {

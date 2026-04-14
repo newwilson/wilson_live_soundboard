@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect, type ComponentPublicInstance } from 'vue';
 import { storeToRefs } from 'pinia';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core';
 import AppToolbar from './components/AppToolbar.vue';
 import SoundPad from './components/SoundPad.vue';
 import PlaybackPanel from './components/PlaybackPanel.vue';
@@ -17,6 +18,7 @@ const { sounds, settings, playbackItems, recentHistory, loading, importErrors, l
 const importing = ref(false);
 const configModalOpen = ref(false);
 const layoutModalOpen = ref(false);
+const editableContextActive = ref(false);
 type SoundPadExposed = ComponentPublicInstance & { clickPad: () => void };
 const padRefs = new Map<number, SoundPadExposed>();
 let unlistenGlobalShortcut: UnlistenFn | null = null;
@@ -57,21 +59,27 @@ const triggerPadClick = (padId: number) => {
 };
 
 const isEditableContext = () => {
-  const activeElement = document.activeElement;
-  if (!(activeElement instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    activeElement instanceof HTMLInputElement ||
-    activeElement instanceof HTMLTextAreaElement ||
-    activeElement.isContentEditable ||
-    activeElement.closest('[contenteditable="true"]') !== null
-  );
+  return editableContextActive.value;
 };
 
 const isShortcutBlocked = () => {
   return configModalOpen.value || layoutModalOpen.value || isEditableContext();
+};
+
+const isTauriApp = () => '__TAURI_INTERNALS__' in window;
+
+const refreshEditableContext = () => {
+  const activeElement = document.activeElement;
+  if (!(activeElement instanceof HTMLElement)) {
+    editableContextActive.value = false;
+    return;
+  }
+
+  editableContextActive.value =
+    activeElement instanceof HTMLInputElement ||
+    activeElement instanceof HTMLTextAreaElement ||
+    activeElement.isContentEditable ||
+    activeElement.closest('[contenteditable="true"]') !== null;
 };
 
 type GlobalShortcutPayload = { type: 'pad'; pad_id: number } | { type: 'panic' } | { type: 'toggle_lock' };
@@ -103,12 +111,21 @@ const toggleKeyboardShortcuts = () => {
 };
 
 useKeyboardShortcuts({
-  isAvailable: () => !('__TAURI_INTERNALS__' in window),
+  isAvailable: () => !isTauriApp(),
   isLocked: () => settings.value.keyboardShortcutsLocked,
   isDisabled: isShortcutBlocked,
   triggerPad: triggerPadClick,
   triggerPanic: () => store.stopAll(),
   toggleLocked: toggleKeyboardShortcuts
+});
+
+watchEffect(() => {
+  if (!isTauriApp()) {
+    return;
+  }
+
+  const enabled = !settings.value.keyboardShortcutsLocked && !isShortcutBlocked();
+  void invoke('set_global_shortcuts_enabled', { enabled });
 });
 
 const openPadConfig = (padId: number) => {
@@ -145,6 +162,7 @@ const selectPadLayout = async (count: 4 | 8 | 12 | 16) => {
 };
 
 const padGridClass = computed(() => `pad-grid--${settings.value.activePadCount}`);
+const showShortcutHints = computed(() => !settings.value.keyboardShortcutsLocked);
 
 const toggleFullscreen = async () => {
   const next = await platformAdapter.toggleFullscreen();
@@ -158,7 +176,10 @@ const onFullscreenChange = () => {
 onMounted(() => {
   void store.hydrate();
   document.addEventListener('fullscreenchange', onFullscreenChange);
-  if ('__TAURI_INTERNALS__' in window) {
+  document.addEventListener('focusin', refreshEditableContext);
+  document.addEventListener('focusout', refreshEditableContext);
+  refreshEditableContext();
+  if (isTauriApp()) {
     void listen<GlobalShortcutPayload>('global-shortcut-trigger', (event) => {
       handleGlobalShortcut(event.payload);
     }).then((unlisten) => {
@@ -177,6 +198,8 @@ watch(
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange);
+  document.removeEventListener('focusin', refreshEditableContext);
+  document.removeEventListener('focusout', refreshEditableContext);
   unlistenGlobalShortcut?.();
   unlistenGlobalShortcut = null;
   store.dispose();
@@ -210,6 +233,7 @@ onBeforeUnmount(() => {
             :sound="pad.soundId ? soundMap.get(pad.soundId) : undefined"
             :is-playing="playingPadIds.has(pad.padId)"
             :is-selected="selectedPadId === pad.padId"
+            :show-shortcut-hint="showShortcutHints"
             @trigger="triggerPad($event, 'mouse')"
             @configure="openPadConfig"
           />

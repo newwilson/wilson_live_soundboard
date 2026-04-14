@@ -1,8 +1,14 @@
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
 const GLOBAL_SHORTCUT_EVENT: &str = "global-shortcut-trigger";
+
+#[derive(Default)]
+struct ShortcutRegistrationState {
+  enabled: Mutex<bool>,
+}
 
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -63,6 +69,24 @@ fn shortcuts() -> [Shortcut; 18] {
   ]
 }
 
+fn register_shortcuts(app: &AppHandle) {
+  let global_shortcut = app.global_shortcut();
+  for shortcut in shortcuts() {
+    if let Err(error) = global_shortcut.register(shortcut) {
+      eprintln!("failed to register global shortcut: {error}");
+    }
+  }
+}
+
+fn unregister_shortcuts(app: &AppHandle) {
+  let global_shortcut = app.global_shortcut();
+  for shortcut in shortcuts() {
+    if let Err(error) = global_shortcut.unregister(shortcut) {
+      eprintln!("failed to unregister global shortcut: {error}");
+    }
+  }
+}
+
 fn handle_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
   if event.state != ShortcutState::Pressed {
     return;
@@ -73,23 +97,37 @@ fn handle_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
   }
 }
 
+#[tauri::command]
+fn set_global_shortcuts_enabled(
+  app: AppHandle,
+  state: State<'_, ShortcutRegistrationState>,
+  enabled: bool
+) -> Result<(), String> {
+  let mut current = state.enabled.lock().map_err(|error| error.to_string())?;
+  if *current == enabled {
+    return Ok(());
+  }
+
+  if enabled {
+    register_shortcuts(&app);
+  } else {
+    unregister_shortcuts(&app);
+  }
+
+  *current = enabled;
+  Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .manage(ShortcutRegistrationState::default())
     .plugin(
       tauri_plugin_global_shortcut::Builder::new()
         .with_handler(|app, shortcut, event| handle_shortcut(app, shortcut, event))
         .build()
     )
-    .setup(|app| {
-      let global_shortcut = app.global_shortcut();
-      for shortcut in shortcuts() {
-        if let Err(error) = global_shortcut.register(shortcut) {
-          eprintln!("failed to register global shortcut: {error}");
-        }
-      }
-      Ok(())
-    })
+    .invoke_handler(tauri::generate_handler![set_global_shortcuts_enabled])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }
